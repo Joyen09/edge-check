@@ -140,7 +140,8 @@ def test_true_edge_5pp_n500_is_typically_a() -> None:
     )
     assert grades.most_common(1)[0][0] == "A"
     assert grades["A"] / 60 > 0.45
-    assert grades["F"] == 0
+    # F only via a (rare) decay false alarm whose second half happens to be negative
+    assert grades["F"] / 60 <= 0.05
 
 
 def test_true_edge_exact_realisation_is_a() -> None:

@@ -57,14 +57,17 @@ def variant(
         ({"z": 3.0, "n": 60, "level": "small"}, "B"),
         ({"z": 3.0, "minor": True}, "B"),
         ({"z": 3.0, "n": 20, "level": "insufficient"}, "C"),
-        ({"z": 3.0, "decayed": True}, "C"),
+        ({"z": 3.0, "decayed": True, "second_half": 0.02}, "C"),
+        ({"z": 3.0, "decayed": True, "second_half": -0.02}, "F"),
         ({"z": 1.3}, "C"),
         ({"z": 0.5}, "D"),
         ({"z": -0.9}, "D"),
         ({"z": -1.4}, "D"),
         ({"z": -2.0}, "F"),
-        ({"z": -0.5, "decayed": True}, "F"),  # decayed with negative (live) edge
-        ({"z": 0.5, "decayed": True}, "D"),  # decayed but overall edge still >= 0
+        ({"z": -0.5, "decayed": True, "second_half": -0.05}, "F"),  # decayed, recent edge < 0
+        ({"z": 1.3, "decayed": True, "second_half": -0.05}, "F"),  # positive overall, now < 0
+        ({"z": 0.5, "decayed": True, "second_half": 0.01}, "D"),  # decayed, recent still >= 0
+        ({"z": 1.3, "decayed": True, "second_half": 0.01}, "C"),
     ],
 )
 def test_rubric(base: Analysis, kw: dict[str, Any], letter: str) -> None:
@@ -75,5 +78,5 @@ def test_rubric(base: Analysis, kw: dict[str, Any], letter: str) -> None:
 
 
 def test_every_grade_has_two_reasons_when_possible(base: Analysis) -> None:
-    for kw in ({"z": 3.0}, {"z": 0.5}, {"z": -0.5, "decayed": True}):
+    for kw in ({"z": 3.0}, {"z": 0.5}, {"z": -0.5, "decayed": True, "second_half": -0.05}):
         assert len(grade(variant(base, **kw)).reasons) >= 2  # type: ignore[arg-type]

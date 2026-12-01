@@ -3,7 +3,8 @@
 Evaluated top to bottom; the first matching rule wins.
 
 F  edge is negative and significant (p_less < alpha), OR the decay flag is on and the
-   live edge is below zero.
+   current edge is below zero. "Current edge" is the live segment's edge when the log has
+   both backtest and live trades, otherwise the edge over the second half of the trades.
 A  edge significant (p_greater < alpha), n >= 100, no decay or minor decay, and (when
    both segments exist) live edge not below the backtest's 95% CI.
 B  edge significant with 30 <= n < 100, or minor decay, or live below the backtest CI.
@@ -56,7 +57,12 @@ def grade(a: Analysis) -> Grade:
     decayed = d is not None and d.decayed
     minor = d is not None and d.minor_decay
     gap_below = g is not None and g.live_below_backtest_ci
-    live_edge = g.live.edge.edge if g is not None else e.edge
+    if g is not None:
+        live_edge, live_name = g.live.edge.edge, "Live edge"
+    elif d is not None:
+        live_edge, live_name = d.second_half_edge, "Recent edge (second half)"
+    else:
+        live_edge, live_name = e.edge, "Edge"
     win_rate = e.actual_wins / e.n
 
     edge_line = (
@@ -79,13 +85,15 @@ def grade(a: Analysis) -> Grade:
             f"({pp(g.backtest_ci_low)} to {pp(g.backtest_ci_high)})"
         )
 
+    overall_note: str | None = None
     letter: Letter
     if sig_neg:
         letter = "F"
         reasons.append(f"{edge_line} ({_p(e.p_less)} that luck alone does this badly)")
     elif decayed and live_edge < 0:
         letter = "F"
-        reasons += [decay_reason(), f"Live edge is negative ({pp(live_edge)})"]
+        reasons += [decay_reason(), f"{live_name} is negative ({pp(live_edge)})"]
+        overall_note = f"Overall: {edge_line}"
     elif sig_pos:
         reasons.append(f"{edge_line} ({_p(e.p_greater)}: unlikely to be luck)")
         if s.level == "insufficient":
@@ -137,6 +145,8 @@ def grade(a: Analysis) -> Grade:
             f"Gave back {a.drawdown.giveback_pct:.0%} of its peak profit, a typical "
             f"pattern when an early lucky streak fades"
         )
+    if overall_note is not None:
+        reasons.append(overall_note)
     verdict = VERDICT_F_DECAY if letter == "F" and not sig_neg else VERDICTS[letter]
     return Grade(letter=letter, verdict=verdict, reasons=reasons[:3])
 
