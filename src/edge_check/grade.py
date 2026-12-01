@@ -30,6 +30,7 @@ VERDICTS: dict[Letter, str] = {
     "D": "No evidence of edge: these results are consistent with luck.",
     "F": "Negative edge: it does worse than the market's own odds.",
 }
+VERDICT_F_DECAY = "Whatever edge it had is gone: results have decayed below the market's odds."
 
 
 class Grade(BaseModel):
@@ -136,7 +137,8 @@ def grade(a: Analysis) -> Grade:
             f"Gave back {a.drawdown.giveback_pct:.0%} of its peak profit, a typical "
             f"pattern when an early lucky streak fades"
         )
-    return Grade(letter=letter, verdict=VERDICTS[letter], reasons=reasons[:3])
+    verdict = VERDICT_F_DECAY if letter == "F" and not sig_neg else VERDICTS[letter]
+    return Grade(letter=letter, verdict=verdict, reasons=reasons[:3])
 
 
 def _luck_share(z: float) -> float:
