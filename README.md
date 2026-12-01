@@ -43,7 +43,7 @@ Full example reports:
 ## Install and run (30 seconds)
 
 ```bash
-git clone <this repo> && cd edge-check
+git clone https://github.com/Joyen09/edge-check && cd edge-check
 ```
 
 ```bash
