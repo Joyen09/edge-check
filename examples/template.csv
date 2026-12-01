@@ -1,0 +1,4 @@
+trade_id,placed_at,settled_at,market,side,stake,price,decimal_odds,fee,won,segment
+t001,2026-01-05T18:00:00Z,2026-01-06T03:30:00Z,NBA: Team A vs Team B,Team B,100,0.40,,0,true,live
+t002,2026-01-06T18:00:00Z,2026-01-07T03:30:00Z,NBA: Team C vs Team D,Team C,100,,2.50,0,false,live
+t003,2026-01-07T18:00:00Z,,NBA: Team E vs Team F,Team F,100,0.35,,0.50,,live
