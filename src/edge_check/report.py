@@ -45,7 +45,21 @@ class Row:
     explain: str
 
 
-def context(a: Analysis, g: Grade, title: str) -> dict[str, Any]:
+@dataclass(frozen=True)
+class Options:
+    title: str = "edge-check report"
+    # How the two segments are named (the Kalshi demo uses in-sample / out-of-sample).
+    segment_names: tuple[str, str] = ("Backtest", "Live")
+    gap_explain: str = (
+        "Backtests usually flatter a strategy (hindsight, perfect fills). Live results below "
+        "the backtest's range suggest the backtest was overfit or unrealistic."
+    )
+    extra_sections: tuple[dict[str, Any], ...] = ()
+
+
+def context(a: Analysis, g: Grade, opts: Options | None = None) -> dict[str, Any]:
+    opts = opts or Options()
+    seg_a, seg_b = opts.segment_names
     e, r, d, dec, s, gap = a.edge, a.returns, a.drawdown, a.decay, a.sample, a.gap
     luck_p = e.p_greater if e.edge >= 0 else e.p_less
     p_method = (
@@ -260,32 +274,31 @@ def context(a: Analysis, g: Grade, title: str) -> dict[str, Any]:
     if gap is not None:
         sections.append(
             {
-                "title": "Backtest vs live",
+                "title": f"{seg_a} vs {seg_b.lower()}",
                 "rows": [
                     Row(
-                        "Backtest",
+                        seg_a,
                         f"{pp(gap.backtest.edge.edge)} edge, ROI {_pct(gap.backtest.roi, True)}",
                         f"{gap.backtest.edge.n} trades; 95% range of edge "
                         f"{pp(gap.backtest_ci_low)} to {pp(gap.backtest_ci_high)}.",
                     ),
                     Row(
-                        "Live",
+                        seg_b,
                         f"{pp(gap.live.edge.edge)} edge, ROI {_pct(gap.live.roi, True)}",
                         f"{gap.live.edge.n} trades.",
                     ),
                     Row(
-                        "Live below backtest range?",
+                        f"{seg_b} below {seg_a.lower()} range?",
                         "YES" if gap.live_below_backtest_ci else "no",
-                        "Backtests usually flatter a strategy (hindsight, perfect fills). "
-                        "Live results below the backtest's range suggest the backtest was "
-                        "overfit or unrealistic.",
+                        opts.gap_explain,
                     ),
                 ],
             }
         )
 
+    sections.extend(opts.extra_sections)
     return {
-        "title": title,
+        "title": opts.title,
         "version": __version__,
         "grade": g,
         "summary": summary,
@@ -297,20 +310,20 @@ def context(a: Analysis, g: Grade, title: str) -> dict[str, Any]:
 def render_markdown(
     a: Analysis,
     g: Grade,
-    title: str = "edge-check report",
+    opts: Options | None = None,
     chart_paths: dict[str, str] | None = None,
 ) -> str:
     from edge_check.charts import CHARTS
 
-    ctx = context(a, g, title)
+    ctx = context(a, g, opts)
     ctx["charts"] = [{"caption": CHARTS[k][0], "src": v} for k, v in (chart_paths or {}).items()]
     return _env().get_template("report.md.j2").render(**ctx)
 
 
-def render_html(a: Analysis, g: Grade, title: str = "edge-check report") -> str:
+def render_html(a: Analysis, g: Grade, opts: Options | None = None) -> str:
     from edge_check.charts import CHARTS, render_svgs
 
-    ctx = context(a, g, title)
+    ctx = context(a, g, opts)
     ctx["charts"] = [{"caption": CHARTS[k][0], "svg": svg} for k, svg in render_svgs(a).items()]
     return _env().get_template("report.html.j2").render(**ctx)
 
@@ -321,11 +334,11 @@ def write_reports(
     *,
     html: Path | None = None,
     md: Path | None = None,
-    title: str = "edge-check report",
+    opts: Options | None = None,
     md_charts: bool = True,
 ) -> None:
     if html is not None:
-        html.write_text(render_html(a, g, title), encoding="utf-8")
+        html.write_text(render_html(a, g, opts), encoding="utf-8")
     if md is not None:
         paths: dict[str, str] = {}
         if md_charts:
@@ -333,4 +346,4 @@ def write_reports(
 
             chart_dir = md.parent / f"{md.stem}_charts"
             paths = {k: f"{chart_dir.name}/{p.name}" for k, p in save_pngs(a, chart_dir).items()}
-        md.write_text(render_markdown(a, g, title, paths), encoding="utf-8")
+        md.write_text(render_markdown(a, g, opts, paths), encoding="utf-8")

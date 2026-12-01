@@ -129,3 +129,13 @@ def load_trades_csv(path: str | Path) -> list[Trade]:
         header = [h.strip() for h in (reader.fieldnames or [])]
         reader.fieldnames = header
         return parse_rows(reader, header, str(p))
+
+
+def write_trades_csv(trades: Iterable[Trade], path: str | Path) -> None:
+    """Write trades in the same 1:1 column format ``load_trades_csv`` reads."""
+    with Path(path).open("w", newline="", encoding="utf-8") as fh:
+        w = csv.DictWriter(fh, fieldnames=list(COLUMNS), lineterminator="\n")
+        w.writeheader()
+        for t in trades:
+            row = t.model_dump(mode="json")
+            w.writerow({k: "" if row[k] is None else row[k] for k in COLUMNS})

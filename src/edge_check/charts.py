@@ -76,8 +76,14 @@ def rolling_chart(a: Analysis) -> Figure:
     r = np.asarray(a.rolling_edge) * 100
     x = np.arange(a.rolling_k, a.rolling_k + r.size)
     ax.axhline(0, color=MARKET, linewidth=1)
-    ax.annotate("market (no edge)", (x[0] if r.size else 0, 0), xytext=(0, 4),
-                textcoords="offset points", fontsize=8, color=INK_2)  # fmt: skip
+    ax.annotate(
+        "market (no edge)",
+        (x[0] if r.size else 0, 0),
+        xytext=(0, 4),
+        textcoords="offset points",
+        fontsize=8,
+        color=INK_2,
+    )
     ax.plot(x, r, color=STRATEGY, linewidth=2)
     _style(ax, f"Edge over the last {a.rolling_k} trades", "Edge (pp)")
     fig.tight_layout()
@@ -87,8 +93,14 @@ def rolling_chart(a: Analysis) -> Figure:
 def wins_chart(a: Analysis) -> Figure:
     fig, ax = _fig()
     x = np.arange(1, len(a.cum_actual_wins) + 1)
-    ax.plot(x, a.cum_expected_wins, color=MARKET, linewidth=2, linestyle="--",
-            label="Expected wins (market prices)")  # fmt: skip
+    ax.plot(
+        x,
+        a.cum_expected_wins,
+        color=MARKET,
+        linewidth=2,
+        linestyle="--",
+        label="Expected wins (market prices)",
+    )
     ax.plot(x, a.cum_actual_wins, color=STRATEGY, linewidth=2, label="Actual wins")
     ax.legend(frameon=False, fontsize=8, loc="upper left", labelcolor=INK)
     _style(ax, "Actual vs expected wins", "Wins")

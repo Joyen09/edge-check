@@ -9,7 +9,7 @@ from typer.testing import CliRunner
 from edge_check.cli import app
 from edge_check.grade import grade
 from edge_check.metrics import Config, analyze
-from edge_check.report import render_html, render_markdown, write_reports
+from edge_check.report import Options, render_html, render_markdown, write_reports
 from edge_check.synthetic import make_trades
 
 GOLDEN = Path(__file__).parent / "golden" / "fixture_report.md"
@@ -19,7 +19,7 @@ FIX_W = [True, False, True, True, False]
 
 def _fixture_md() -> str:
     a = analyze(make_trades(FIX_P, FIX_W, stake=100, fee=1), Config(rolling_k=3))
-    return render_markdown(a, grade(a), "Fixture report")
+    return render_markdown(a, grade(a), Options(title="Fixture report"))
 
 
 def test_markdown_golden() -> None:
